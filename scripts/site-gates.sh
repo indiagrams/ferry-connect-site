@@ -1008,8 +1008,16 @@ s17() {
   test "$n" -eq 1 || { red "support <a href=\"/\"> = $n (expected exactly 1 — the way back)"; rc=1; }
   n=$(printf '%s\n' "$s" | command grep -cF '<meta name="referrer" content="no-referrer">' || true)
   test "$n" -eq 1 || { red "support referrer no-referrer meta = $n (expected 1)"; rc=1; }
+  # The landing page must link here. Added 2026-12-06: the developer found that the
+  # site linked /privacy from its footer and nothing linked /support, so the page the
+  # App Store listing points at was reachable only by typing its URL. S-10 has asserted
+  # the privacy link since P6-D-20 and no gate asserted this one -- the asymmetry was
+  # checked IN, which is why it survived every green run. The slash matches the store's
+  # own support URL, recorded in this gate's own missing-file red above.
+  n=$(strip_html index.html | command grep -cF '<a href="/support/">Support</a>' || true)
+  test "$n" -eq 1 || { red "index.html footer link <a href=\"/support/\">Support</a> = $n (expected exactly 1 — the store's support URL is this page, so a visitor who lands on the site must be able to reach it)"; rc=1; }
   test "$rc" -eq 0 || return 1
-  echo "S-17 GREEN ($P: the one sentence; $SUPPORT_ADDR once in the raw bytes and no other email-shaped string; no mailto, form or embed; no script, no request; never/voice lists 0; lang=en; index.html's style block; 14 hex literals; the way back; no-referrer)"
+  echo "S-17 GREEN ($P: the one sentence; $SUPPORT_ADDR once in the raw bytes and no other email-shaped string; no mailto, form or embed; no script, no request; never/voice lists 0; lang=en; index.html's style block; 14 hex literals; the way back; no-referrer; the landing page's footer links /support/)"
 }
 
 # ---------------------------------------------------------------------------

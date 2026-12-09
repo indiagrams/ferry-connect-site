@@ -1,10 +1,10 @@
 #!/bin/bash
-# site-gates.sh — the landing page's source gates, S-1..S-10 and S-14..S-17, in ui-gates.sh's idiom
+# site-gates.sh — the landing page's source gates, S-1..S-10 and S-14..S-18, in ui-gates.sh's idiom
 # (Ferry's scripts/ui-gates.sh: red(), rc=0 per gate, `|| true` on every count, a
 # $TMP from mktemp with a trap, `command grep`; controls FIRST — a gate is believed
 # only after its net has been seen to catch a mutation).
 #
-# Usage:  bash scripts/site-gates.sh                 # from the site root; all fourteen
+# Usage:  bash scripts/site-gates.sh                 # from the site root; all fifteen
 #         FERRY_SITE_GATES="s3 s7" bash scripts/site-gates.sh   # by name
 # Prints one `S-n GREEN (…)` line per gate, `RED: …` per failure, then
 # `==> site-gates: ok` or `==> site-gates: FAILED` (exit 1). perl, python3, sips,
@@ -67,8 +67,8 @@
 #   S-14  the fallback and the link STAY gone (D-17,     RED: the served set has a page S-14 does
 #         widened by ruling 38). The HTML set is           not cover: <path> …
 #         DISCOVERED (git ls-files '*.html') and must     RED: <f>: N line(s) carrying '<string>'
-#         equal S14_FILES — six pages, the four served    (expected 0 — …)
-#         copies, the privacy and support pages. In each: RED: <f>: N line(s) carrying the host
+#         equal S14_FILES — seven pages, the four served  (expected 0 — …)
+#         copies, the privacy, support, terms pages. In each: RED: <f>: N line(s) carrying the host
 #         the five strings above, zero; the TestFlight     '<host>' case-insensitively …
 #         host, zero,
 #         CASE-INSENSITIVELY. And in each served copy the RED: <f>: the Get TestFlight button's
@@ -90,6 +90,13 @@
 #         other email-shaped string, no mailto, form or    email-shaped string(s) …
 #         embed; S-10's no-script, no-request, lists,
 #         lang, style block, 14 hex and way back
+#   S-18  terms/index.html (Ferry 13.2.1.3's terms, the   RED: no terms/index.html (…)
+#         app's termsHeading/Legal/Harm/Yours strings,     RED: terms/index.html: the terms sentence = N
+#         approved 2026-12-09): the h1 and the three       RED: terms/index.html's <style> block differs …
+#         sentences verbatim, each once; S-10's no-
+#         script, no-request, lists, lang, style block,
+#         14 hex, way back, no-referrer; and index.html's
+#         footer links /terms/ once
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -687,7 +694,7 @@ s10() {
 # S-14 reads HTML only — the discovery pattern is '*.html' and this file is .sh —
 # never a tree-wide glob, never itself. A gate that reds on its own source gets
 # weakened rather than fixed, which is how an absence gate dies.
-S14_FILES=(404.html i/index.html index.html o/index.html privacy/index.html support/index.html)   # sorted
+S14_FILES=(404.html i/index.html index.html o/index.html privacy/index.html support/index.html terms/index.html)   # sorted
 S14_SERVED=(index.html 404.html i/index.html o/index.html)                     # the four copies
 S14_STRINGS=('location.hash' 'ferry://' 'testflight.apple.com/join' 'id="get-ferry"' 'id="open-ferry"')
 S14_HOST='testflight.apple.com'          # matched -iF: the host, whatever the path or the case
@@ -1021,6 +1028,90 @@ s17() {
 }
 
 # ---------------------------------------------------------------------------
+# S-18 — terms/index.html, the page behind the app's line "The full terms are on
+# Ferry's website." (Ferry Phase 13.2.1.3: Copy.swift's termsHeading, termsLegal,
+# termsHarm and termsYours, approved by the developer on 2026-12-09 for Ferry
+# 0.4.0, "terms as drawn"). The h1 and the three sentences, verbatim, each exactly
+# once, and nothing else said: the page is those terms, and the app's own pointer
+# line is not on it. It loads nothing, as the privacy and support pages load nothing
+# (S-10, S-17), wears index.html's own <style> block, and the landing page's footer
+# links it. s18_check prints problem lines for a file (no RED prefix), so the
+# controls run the very code the verdict runs.
+TERMS_H1='Ferry’s terms, in short'
+TERMS_1='Use Ferry only for what’s legal where you are.'
+TERMS_2='Don’t use Ferry to harass, threaten or harm anyone, or to share pictures of someone without their consent.'
+TERMS_3='Ferry can’t see what you send, so what you send is yours to answer for. If someone sends you something harmful, use Report in their details.'
+s18_check() {
+  local f=$1 r t n pat str
+  r=$(raw "$f")
+  t=$(page_text "$f")
+  for str in "$TERMS_1" "$TERMS_2" "$TERMS_3"; do
+    n=$(printf '%s\n' "$t" | command grep -cF "$str" || true)
+    test "$n" -eq 1 || echo "$f: the terms sentence = $n (expected exactly 1, verbatim: \"$str\")"
+  done
+  n=$(printf '%s\n' "$t" | command grep -cF "$TERMS_H1" || true)
+  test "$n" -eq 1 || echo "$f: the terms heading = $n (expected exactly 1, verbatim: \"$TERMS_H1\")"
+  n=$(printf '%s\n' "$r" | command grep -c '<script' || true)
+  test "$n" -eq 0 || echo "$f: script blocks = $n in the raw bytes (expected 0: it loads and runs nothing)"
+  for pat in "${REQUEST_PATTERNS[@]}"; do
+    n=$(printf '%s\n' "$r" | command grep -cF "$pat" || true)
+    test "$n" -eq 0 || echo "$f: $n '$pat' in the raw bytes (expected 0: it makes no request)"
+  done
+  n=$(printf '%s\n' "$t" | command grep -cEi "$NEVER_REGEX" || true)
+  test "$n" -eq 0 || echo "$f: $n never-list hit(s) in the visible text / content= values"
+  n=$(printf '%s\n' "$t" | command grep -cEi "$VOICE_REGEX" || true)
+  test "$n" -eq 0 || echo "$f: $n word(s) outside Ferry's voice (beta/build/version/install/download/app store/expire)"
+  return 0
+}
+s18() {
+  local rc=0 s n out line i P=terms/index.html
+  local -a sent=("$TERMS_1" "$TERMS_2" "$TERMS_3")
+  # Controls on synthetic pages: the heading and the three sentences alone are
+  # silent; each sentence deleted reds by its own line; a script src reds.
+  printf '%s\n' '<main>' "<h1>$TERMS_H1</h1>" "<p>$TERMS_1</p>" "<p>$TERMS_2</p>" "<p>$TERMS_3</p>" '</main>' > "$TMP/s18-good.html"
+  out=$(s18_check "$TMP/s18-good.html")
+  [ -z "$out" ] || { red "control: the synthetic terms page printed a problem: $(echo $out)"; return 1; }
+  for i in 0 1 2; do
+    command grep -vF "${sent[$i]}" "$TMP/s18-good.html" > "$TMP/s18-minus-$i.html"
+    out=$(s18_check "$TMP/s18-minus-$i.html")
+    printf '%s\n' "$out" | command grep -qF "the terms sentence = 0" \
+      || { red "control: terms sentence $((i + 1)) deleted was not seen (got: '$(echo $out)')"; return 1; }
+  done
+  command grep -vF "$TERMS_H1" "$TMP/s18-good.html" > "$TMP/s18-noh1.html"
+  out=$(s18_check "$TMP/s18-noh1.html")
+  printf '%s\n' "$out" | command grep -qF "the terms heading = 0" \
+    || { red "control: the heading deleted was not seen (got: '$(echo $out)')"; return 1; }
+  cp "$TMP/s18-good.html" "$TMP/s18-script.html"
+  printf '%s\n' '<script src="https://example.org/x.js"></script>' >> "$TMP/s18-script.html"
+  out=$(s18_check "$TMP/s18-script.html")
+  { printf '%s\n' "$out" | command grep -qF "script blocks = 1" && printf '%s\n' "$out" | command grep -qF "'<script src'"; } \
+    || { red "control: a planted script src was not seen as a script and a request (got: '$(echo $out)')"; return 1; }
+  echo "    control ok (the heading and three sentences alone are silent; each sentence deleted reds; the heading deleted reds; a script src reds twice)"
+  test -f "$P" || { red "no $P (Ferry 13.2.1.3: the app's line \"The full terms are on Ferry's website.\" points at this page)"; return 1; }
+  out=$(s18_check "$P")
+  if [ -n "$out" ]; then while IFS= read -r line; do red "$line"; done <<< "$out"; rc=1; fi
+  s=$(strip_html "$P")
+  n=$(command grep -c '<html lang="en">' "$P" || true)
+  test "$n" -eq 1 || { red "terms html lang=en = $n"; rc=1; }
+  sed -n '/<style>/,/<\/style>/p' index.html > "$TMP/s18-style-index.css"
+  sed -n '/<style>/,/<\/style>/p' "$P" > "$TMP/s18-style-terms.css"
+  test -s "$TMP/s18-style-terms.css" && cmp -s "$TMP/s18-style-index.css" "$TMP/s18-style-terms.css" \
+    || { red "terms/index.html's <style> block differs from index.html's (one design — copy it)"; rc=1; }
+  n=$(printf '%s\n' "$s" | command grep -oE '#[0-9A-Fa-f]{3,8}\b' | command grep -c . || true)
+  test "$n" -eq 14 || { red "terms hex colour literals = $n (expected exactly 14: the 12 variable values and the 2 theme-colors; the terms page has no tile)"; rc=1; }
+  n=$(printf '%s\n' "$s" | command grep -cF '<a href="/">' || true)
+  test "$n" -eq 1 || { red "terms <a href=\"/\"> = $n (expected exactly 1 — the way back)"; rc=1; }
+  n=$(printf '%s\n' "$s" | command grep -cF '<meta name="referrer" content="no-referrer">' || true)
+  test "$n" -eq 1 || { red "terms referrer no-referrer meta = $n (expected 1)"; rc=1; }
+  # The landing page must link here: the app's line says the full terms are on the
+  # website, so a visitor who lands on the site must be able to reach them.
+  n=$(strip_html index.html | command grep -cF '<a href="/terms/">Terms</a>' || true)
+  test "$n" -eq 1 || { red "index.html footer link <a href=\"/terms/\">Terms</a> = $n (expected exactly 1 — the app says the full terms are on this website, so the landing page must link them)"; rc=1; }
+  test "$rc" -eq 0 || return 1
+  echo "S-18 GREEN ($P: the heading and the ${#sent[@]} approved sentences, each once; no script, no request; never/voice lists 0; lang=en; index.html's style block; 14 hex literals; the way back; no-referrer; the landing page's footer links /terms/)"
+}
+
+# ---------------------------------------------------------------------------
 # The runner (ui-gates.sh's): FERRY_SITE_GATES selects by name; a name that is
 # not a function is RED, not skipped — a typo must not print ok.
 #
@@ -1033,7 +1124,7 @@ s17() {
 # read the status. ui-gates.sh fixed this shape; the site gates get it in the
 # same commit as S-14, because a NEW absence gate is exactly the kind that can
 # die early and would have been believed.
-GATES="${FERRY_SITE_GATES:-s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s14 s15 s16 s17}"
+GATES="${FERRY_SITE_GATES:-s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s14 s15 s16 s17 s18}"
 for g in $GATES; do
   declare -F "$g" >/dev/null || { echo "RED: no gate named $g"; FAILED=1; continue; }
   "$g" || { FAILED=1; echo "RED: gate $g exited non-zero"; }

@@ -20,15 +20,19 @@
 #   gate  guards                                        absent -> prints
 #   S-1   one source, three byte-identical copies       RED: no i/index.html — …
 #         (index.html = 404.html = i/index.html)        RED: <f> differs from index.html (…)
-#   S-2   INVERTED 2026-09-15 (D-15). In the RAW bytes RED: <f>: Get TestFlight anchor … = N
-#         of all four served copies: the Get TestFlight  RED: <f>: N line(s) carrying a
-#         button exactly once, and the withdrawn public  testflight.apple.com/join link …
-#         link GONE — zero testflight.apple.com/join,    RED: <f>: N 'id="get-ferry"' …
-#         zero id="get-ferry", no TESTFLIGHT_JOIN_URL
-#         token, no target=_blank. It reads `raw`, never
-#         strip_html: commit A (P6-D-18) proved a link
-#         inside an HTML comment is invisible to every
-#         gate that strips comments — and still served
+#   S-2   INVERTED 2026-09-15 (D-15); the one button     RED: <f>: App Store anchor … = N
+#         became the three store links when Ferry went   RED: <f>: Google Play anchor … = N
+#         to its four public stores. In the RAW bytes    RED: <f>: Microsoft Store anchor … = N
+#         of all four served copies: each store's        RED: <f>: N line(s) carrying a
+#         anchor (id=store-apple, store-google,          testflight.apple.com/join link …
+#         store-microsoft) exactly once, and TestFlight  RED: <f>: N 'id="get-ferry"' …
+#         GONE — zero testflight.apple.com/join, zero    RED: <f>: N line(s) carrying
+#         id="get-ferry", no TESTFLIGHT_JOIN_URL token,  'testflight' in any case …
+#         zero 'testflight' in any case, no target=_blank.
+#         It reads `raw`, never strip_html: commit A
+#         (P6-D-18) proved a link inside an HTML comment
+#         is invisible to every gate that strips
+#         comments — and still served
 #   S-3   the preview card: seven og: tags exact; og.png RED: og:title = "Ferry" sites = N
 #         1200x630, < 300000 bytes, and THAT drawing —   RED: no og.png (…)
 #         four pixels read from a BMP (ground, ground,   RED: og.png pixel (x,y) is #RRGGBB, expected #…
@@ -71,19 +75,21 @@
 #         copies, the privacy, support, terms pages. In each: RED: <f>: N line(s) carrying the host
 #         the five strings above, zero; the TestFlight     '<host>' case-insensitively …
 #         host, zero,
-#         CASE-INSENSITIVELY. And in each served copy the RED: <f>: the Get TestFlight button's
-#         Get TestFlight button's own host exactly once,   host … = N (expected exactly 1) …
-#         so no absence clause is satisfiable by deleting
-#         the page (this script carries every forbidden
-#         string itself: it reads *.html, never .sh, D-17)
+#         CASE-INSENSITIVELY. And in each served copy      RED: <f>: the store button's host
+#         each of the three store hosts (apps.apple.com,   '<host>' = N (expected exactly 1) …
+#         play.google.com, apps.microsoft.com) exactly
+#         once, so no absence clause is satisfiable by
+#         deleting the page (this script carries every
+#         forbidden string itself: it reads *.html, never .sh, D-17)
 #   S-15  .well-known/assetlinks.json (ferry-android     RED: no .well-known/assetlinks.json — …
 #         A5.7.3): one statement, handle_all_urls,       RED: sha256_cert_fingerprints are [...]
 #         android_app com.indiagram.ferry, and the four    (expected exactly [...], by value …)
 #         SHA-256 fingerprints by value and in order
 #   S-16  the invite page serves Android (A5.7.3): the   RED: not exactly once (0): <p id=…
-#         two approved paragraphs verbatim once; the     RED: rule not exactly once (0): …
+#         approved links paragraph verbatim once; the    RED: rule not exactly once (0): …
 #         three rules and the user-agent switch written  RED: N line(s) carrying play.google.com
-#         exactly so; no Play link in the raw bytes        or market:// …
+#         exactly so; ONE Play link in the raw bytes,      (expected exactly 1) …
+#         the id=store-google anchor; no market://       RED: N line(s) carrying market:// …
 #   S-17  support/index.html (Ferry 10.2.10's App Store  RED: no support/index.html (…)
 #         support URL): the one sentence; the one        RED: support/index.html: the address … = N
 #         address exactly once in the raw bytes, no      RED: support/index.html: N other
@@ -138,7 +144,7 @@ raw() { cat "$1"; }
 # V-2's never list (ui-gates.sh V2_REGEX), applied to the page's visible text
 # and content= values (06-UI-SPEC § 7.2), and the page's voice list (§ 7.1).
 NEVER_REGEX='\b(relay|derp|direct|token|secret|key|path|offset|bytes?|log|hex|blob|sftp|ssh|tailcat|magicsock)\b|0x[0-9a-f]+|[0-9]+ ?%|\b[0-9]+([.,][0-9]+)? ?(k|m|g|t)?b\b'
-VOICE_REGEX='\b(beta|build|version|install|download|app store|expire[sd]?)\b'
+VOICE_REGEX='\b(beta|build|version|install|download|app store|expire[sd]?|testflight|private testing)\b'
 
 # S-5's request/read patterns — shared with S-10 (the privacy page loads nothing).
 REQUEST_PATTERNS=('fetch(' 'XMLHttpRequest' 'sendBeacon' '<script src' '<link rel="stylesheet"' 'src="http' '@import' 'url(http' 'location.search' 'document.referrer' 'document.cookie' 'localStorage' 'location.href' 'window.open' 'http-equiv="refresh"')
@@ -225,13 +231,19 @@ s1() {
 #
 # s2_check prints problem lines for a file (no RED prefix) so the control can run
 # the very code the verdict runs.
-S2_A='<a[^>]*id="get-testflight"[^>]*href="https://apps\.apple\.com/app/testflight/id899247664"[^>]*>Get TestFlight</a>'
+S2_APPLE='<a[^>]*id="store-apple"[^>]*href="https://apps\.apple\.com/[^"?#]+"[^>]*>[^<]+</a>'
+S2_GOOGLE='<a[^>]*id="store-google"[^>]*href="https://play\.google\.com/[^"]+"[^>]*>[^<]+</a>'
+S2_MS='<a[^>]*id="store-microsoft"[^>]*href="https://apps\.microsoft\.com/[^"?#]+"[^>]*>[^<]+</a>'
 S2_JOIN='testflight\.apple\.com/join'
 s2_check() {
   local f=$1 s n
   s=$(raw "$f")
-  n=$(printf '%s\n' "$s" | command grep -cE "$S2_A" || true)
-  test "$n" -eq 1 || echo "$f: Get TestFlight anchor (id=get-testflight, App Store id899247664, label 'Get TestFlight', one line) = $n (expected exactly 1)"
+  n=$(printf '%s\n' "$s" | command grep -cE "$S2_APPLE" || true)
+  test "$n" -eq 1 || echo "$f: App Store anchor (id=store-apple, an https://apps.apple.com/ href, a text label, one line) = $n (expected exactly 1)"
+  n=$(printf '%s\n' "$s" | command grep -cE "$S2_GOOGLE" || true)
+  test "$n" -eq 1 || echo "$f: Google Play anchor (id=store-google, an https://play.google.com/ href, a text label, one line) = $n (expected exactly 1)"
+  n=$(printf '%s\n' "$s" | command grep -cE "$S2_MS" || true)
+  test "$n" -eq 1 || echo "$f: Microsoft Store anchor (id=store-microsoft, an https://apps.microsoft.com/ href, a text label, one line) = $n (expected exactly 1)"
   n=$(printf '%s\n' "$s" | command grep -cE "$S2_JOIN" || true)
   test "$n" -eq 0 || echo "$f: $n line(s) carrying a testflight.apple.com/join link (expected 0 — the public link is withdrawn until WIRE ships: D-15, D-16)"
   n=$(printf '%s\n' "$s" | command grep -cF 'id="get-ferry"' || true)
@@ -240,19 +252,70 @@ s2_check() {
   test "$n" -eq 0 || echo "$f: TESTFLIGHT_JOIN_URL token present ($n) — neither the token nor the link belongs on the page"
   n=$(printf '%s\n' "$s" | command grep -c 'target="_blank"' || true)
   test "$n" -eq 0 || echo "$f: $n target=_blank — the button opens in the same tab"
+  n=$(printf '%s\n' "$s" | command grep -ci 'testflight' || true)
+  test "$n" -eq 0 || echo "$f: $n line(s) carrying 'testflight' in any case (expected 0 — Ferry has no TestFlight round: it is on four public stores, and no button, link, text or id of TestFlight belongs on the page)"
   return 0
 }
 s2() {
-  local rc=0 n out line f
-  # Control 1: the Get TestFlight pattern matches its own expected line.
-  n=$(printf '%s\n' '<a id="get-testflight" class="button prominent" href="https://apps.apple.com/app/testflight/id899247664">Get TestFlight</a>' | command grep -cE "$S2_A" || true)
-  test "$n" -eq 1 || { red "control: the Get TestFlight pattern did not match its own expected line ($n)"; return 1; }
-  # Control 2: a clean synthetic page prints nothing.
-  printf '%s\n' '<main>' \
-    '<a id="get-testflight" class="button prominent" href="https://apps.apple.com/app/testflight/id899247664">Get TestFlight</a>' \
-    '</main>' > "$TMP/s2-clean.html"
+  local rc=0 n out line f t p l e
+  # Control 1: each store pattern matches its own expected line, and none matches
+  # another store's line.
+  S2_L_APPLE='<a id="store-apple" class="button prominent" href="https://apps.apple.com/app/id1234567890">Ferry for iPhone, iPad and Mac</a>'
+  S2_L_GOOGLE='<a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>'
+  S2_L_MS='<a id="store-microsoft" class="button prominent" href="https://apps.microsoft.com/detail/ABCDEFGHIJKL">Ferry for Windows on Microsoft Store</a>'
+  for t in "$S2_APPLE|$S2_L_APPLE|1" "$S2_GOOGLE|$S2_L_GOOGLE|1" "$S2_MS|$S2_L_MS|1" "$S2_APPLE|$S2_L_GOOGLE|0" "$S2_GOOGLE|$S2_L_MS|0" "$S2_MS|$S2_L_APPLE|0"; do
+    IFS='|' read -r p l e <<< "$t"
+    n=$(printf '%s\n' "$l" | command grep -cE "$p" || true)
+    test "$n" -eq "$e" || { red "control: a store pattern counted $n (expected $e) on: $l"; return 1; }
+  done
+  # Control 2: a clean synthetic page (the three anchors) prints nothing; and each
+  # of these plants prints a problem naming what it broke: an anchor deleted (one
+  # per store), the withdrawn TestFlight button put back in the App Store's place
+  # (its old URL, id and label), a placeholder href that is no store URL, the word
+  # in a comment, and a store anchor served twice.
+  printf '%s\n' '<main>' "$S2_L_APPLE" "$S2_L_GOOGLE" "$S2_L_MS" '</main>' > "$TMP/s2-clean.html"
   out=$(s2_check "$TMP/s2-clean.html")
   [ -z "$out" ] || { red "control: the clean synthetic page printed a problem: $(echo $out)"; return 1; }
+  for t in 'store-apple|App Store anchor' 'store-google|Google Play anchor' 'store-microsoft|Microsoft Store anchor'; do
+    command grep -vF "id=\"${t%%|*}\"" "$TMP/s2-clean.html" > "$TMP/s2-nostore.html"
+    out=$(s2_check "$TMP/s2-nostore.html")
+    printf '%s\n' "$out" | command grep -qF "${t#*|}" \
+      || { red "control: deleting ${t%%|*} was not seen (got: '$(echo $out)')"; return 1; }
+  done
+  command grep -vF 'id="store-apple"' "$TMP/s2-clean.html" > "$TMP/s2-oldbutton.html"
+  printf '%s\n' '<a id="get-testflight" class="button prominent" href="https://apps.apple.com/app/testflight/id899247664">Get TestFlight</a>' >> "$TMP/s2-oldbutton.html"
+  out=$(s2_check "$TMP/s2-oldbutton.html")
+  printf '%s\n' "$out" | command grep -qF "'testflight' in any case" \
+    || { red "control: the withdrawn Get TestFlight button put back was not seen (got: '$(echo $out)')"; return 1; }
+  printf '%s\n' "$out" | command grep -qF 'App Store anchor' \
+    || { red "control: the TestFlight button in place of the App Store link was not seen as a missing App Store anchor (got: '$(echo $out)')"; return 1; }
+  sed 's|href="https://apps.apple.com/app/id1234567890"|href="#STORE-URL-appstore"|' "$TMP/s2-clean.html" > "$TMP/s2-placeholder.html"
+  out=$(s2_check "$TMP/s2-placeholder.html")
+  printf '%s\n' "$out" | command grep -qF 'App Store anchor' \
+    || { red "control: a placeholder href in place of the App Store URL was not seen (got: '$(echo $out)')"; return 1; }
+  # The App Store and Microsoft Store hrefs carry no query and no fragment: a campaign token
+  # (?pt=, ?ct=) or a #fragment would be a new datum leaving the page on the click. Play's href
+  # keeps its own ?id= (S-16 pins it exactly).
+  for t in 's|id1234567890"|id1234567890?pt=1\&ct=invite"|;App Store anchor' 's|id1234567890"|id1234567890#frag"|;App Store anchor' 's|detail/ABCDEFGHIJKL"|detail/ABCDEFGHIJKL?cid=x"|;Microsoft Store anchor' 's|detail/ABCDEFGHIJKL"|detail/ABCDEFGHIJKL#frag"|;Microsoft Store anchor'; do
+    sed "${t%%;*}" "$TMP/s2-clean.html" > "$TMP/s2-tracked.html"
+    out=$(s2_check "$TMP/s2-tracked.html")
+    printf '%s\n' "$out" | command grep -qF "${t#*;}" \
+      || { red "control: a store href with a query or a fragment was not seen (${t%%;*}; got: '$(echo $out)')"; return 1; }
+  done
+  # The store-apple anchor may carry an aria-label: the link text names the devices, the label names the store too.
+  sed 's|">Ferry for iPhone, iPad and Mac</a>|" aria-label="Ferry for iPhone, iPad and Mac on the App Store">Ferry for iPhone, iPad and Mac</a>|' "$TMP/s2-clean.html" > "$TMP/s2-aria.html"
+  out=$(s2_check "$TMP/s2-aria.html")
+  [ -z "$out" ] || { red "control: the App Store anchor with an aria-label printed a problem: $(echo $out)"; return 1; }
+  cp "$TMP/s2-clean.html" "$TMP/s2-commented.html"
+  printf '%s\n' '<!-- Get it from TestFlight -->' >> "$TMP/s2-commented.html"
+  out=$(s2_check "$TMP/s2-commented.html")
+  printf '%s\n' "$out" | command grep -qF "'testflight' in any case" \
+    || { red "control: the word TestFlight inside an HTML comment was not seen (got: '$(echo $out)')"; return 1; }
+  cp "$TMP/s2-clean.html" "$TMP/s2-twice.html"
+  printf '%s\n' "$S2_L_MS" >> "$TMP/s2-twice.html"
+  out=$(s2_check "$TMP/s2-twice.html")
+  printf '%s\n' "$out" | command grep -qF 'Microsoft Store anchor' \
+    || { red "control: a store anchor served twice was not seen (got: '$(echo $out)')"; return 1; }
   # Control 3: the same page with a join-shaped href planted INSIDE AN HTML
   # COMMENT must print both the join line and the get-ferry line — the shape
   # strip_html dropped, seen here because s2_check reads raw bytes.
@@ -263,14 +326,14 @@ s2() {
     || { red "control: a planted join-shaped href inside an HTML comment was not seen (got: '$(echo $out)')"; return 1; }
   printf '%s\n' "$out" | command grep -qF 'get-ferry' \
     || { red "control: a planted id=get-ferry inside an HTML comment was not seen (got: '$(echo $out)')"; return 1; }
-  echo "    control ok (the Get TestFlight pattern matches its line; a clean page prints nothing; a COMMENTED-OUT join link still prints)"
+  echo "    control ok (each store pattern matches its own line and no other; a clean page prints nothing; each anchor deleted, a store anchor twice, a placeholder href, a query or a fragment on the App Store or Microsoft href, an aria-label on the App Store anchor passing, the TestFlight button put back and the word in a comment each print; a COMMENTED-OUT join link still prints)"
   for f in index.html 404.html i/index.html o/index.html; do
     test -f "$f" || { red "no $f — S-2 names its files, and a missing one is a red, never a skip"; rc=1; continue; }
     out=$(s2_check "$f")
     if [ -n "$out" ]; then while IFS= read -r line; do red "$line"; done <<< "$out"; rc=1; fi
   done
   test "$rc" -eq 0 || return 1
-  echo "S-2 GREEN (four served copies, raw bytes: the Get TestFlight button once; zero testflight.apple.com/join, zero id=\"get-ferry\", no token, no _blank)"
+  echo "S-2 GREEN (four served copies, raw bytes: the App Store, Google Play and Microsoft Store anchors once each; zero testflight.apple.com/join, zero id=\"get-ferry\", zero 'testflight' in any case, no token, no _blank)"
 }
 
 # ---------------------------------------------------------------------------
@@ -291,7 +354,7 @@ s3() {
   { printf '%s\n' "$out" | command grep -qx '0,0,#1B5E9E' && test "$n" -eq 2; } \
     || { red "control: the pixel reader did not fail on a solid blue image (got: $(echo $out))"; return 1; }
   echo "    control ok (og:title pattern matches; solid blue 40 px: $(printf '%s\n' "$out" | tr '\n' ';'))"
-  for pair in 'og:title|Ferry' 'og:description|Send photos and files straight to people you know.' 'og:image|https://ferry.indiagram.com/og.png' 'og:image:width|1200' 'og:image:height|630' 'og:url|https://ferry.indiagram.com/' 'og:type|website'; do
+  for pair in 'og:title|Ferry' "og:description|$THE_SENTENCE" 'og:image|https://ferry.indiagram.com/og.png' 'og:image:width|1200' 'og:image:height|630' 'og:url|https://ferry.indiagram.com/' 'og:type|website'; do
     p=${pair%%|*}; v=${pair#*|}
     n=$(strip_html index.html | command grep -cF "property=\"$p\" content=\"$v\"" || true)
     test "$n" -eq 1 || { red "$p = \"$v\" sites = $n (expected exactly 1)"; rc=1; }
@@ -409,7 +472,7 @@ s5() {
 # ---------------------------------------------------------------------------
 # S-6 — every sentence is the contract's (§ 7.1) and the never list holds over
 # visible text and content= values (§ 7.2).
-THE_SENTENCE='Send photos and files straight to people you know.'
+THE_SENTENCE='Connect two devices, yours or a friend'"'"'s, and send messages, photos and files straight between them.'
 s6() {
   local rc=0 t n str
   # Control 1: the never list sees `relay` and `path` on a line (one line = 1).
@@ -426,9 +489,21 @@ s6() {
   command grep -v 'id="what"' "$TMP/three.html" > "$TMP/two.html"
   n=$(page_text "$TMP/two.html" | command grep -cF "$THE_SENTENCE" || true)
   test "$n" -eq 2 || { red "control: deleting #what left the count at $n (expected 2 — the exactly-3 check could not red)"; return 1; }
-  echo "    control ok (never list sees 'the relay path'; the sentence counts 3, then 2 with #what deleted)"
+  # Control 3: the voice list sees the two sentences that left the page (TestFlight, private
+  # testing), one line each, still sees "App Store" and "Download" labels (the list is not
+  # loosened), and passes the three store labels, which name the device and the store without them.
+  printf '%s\n' "<p>Ferry is in private testing through Apple's TestFlight app.</p>" '<p>Ferry for Android is in private testing on Google Play.</p>' > "$TMP/voice-bad.html"
+  n=$(page_text "$TMP/voice-bad.html" | command grep -cEi "$VOICE_REGEX" || true)
+  test "$n" -eq 2 || { red "control: the voice list counted $n on the two withdrawn sentences (expected 2)"; return 1; }
+  printf '%s\n' '<p>Get it on the App Store</p>' '<p>Download Ferry</p>' > "$TMP/voice-store.html"
+  n=$(page_text "$TMP/voice-store.html" | command grep -cEi "$VOICE_REGEX" || true)
+  test "$n" -eq 2 || { red "control: the voice list counted $n on 'App Store' and 'Download' labels (expected 2 — they stay outside the voice)"; return 1; }
+  printf '%s\n' '<p>Ferry for iPhone, iPad and Mac</p>' '<p>Ferry for Android on Google Play</p>' '<p>Ferry for Windows on Microsoft Store</p>' > "$TMP/voice-ok.html"
+  n=$(page_text "$TMP/voice-ok.html" | command grep -cEi "$VOICE_REGEX|$NEVER_REGEX" || true)
+  test "$n" -eq 0 || { red "control: the three store labels reded the voice or never list ($n)"; return 1; }
+  echo "    control ok (never list sees 'the relay path'; the sentence counts 3, then 2 with #what deleted; the voice list sees TestFlight and private testing, still sees App Store and Download, and passes the three store labels)"
   t=$(page_text index.html)
-  for str in "$THE_SENTENCE" 'Someone invited you to share with them on Ferry.' 'Ferry is in private testing through Apple'"'"'s TestFlight app, and the person who sent you this link can ask for you to be added.' 'Then go back to the message and tap the invite link again. That'"'"'s what pairs you.' 'Made by'; do
+  for str in "$THE_SENTENCE" 'Someone invited you to connect your device to theirs on Ferry.' 'Then go back to the message and tap the invite link again. That'"'"'s what pairs you.' 'Made by'; do
     n=$(printf '%s\n' "$t" | command grep -cF "$str" || true)
     test "$n" -ge 1 || { red "sentence missing from the page: \"$str\""; rc=1; }
   done
@@ -437,11 +512,11 @@ s6() {
   n=$(printf '%s\n' "$t" | command grep -cEi "$NEVER_REGEX" || true)
   test "$n" -eq 0 || { red "$n never-list hit(s) in the page's visible text / content= values"; rc=1; }
   n=$(printf '%s\n' "$t" | command grep -cEi "$VOICE_REGEX" || true)
-  test "$n" -eq 0 || { red "$n word(s) outside the page's voice (beta/build/version/install/download/app store/expire) — § 7.1"; rc=1; }
+  test "$n" -eq 0 || { red "$n word(s) outside the page's voice (beta/build/version/install/download/app store/expire/testflight/private testing) — § 7.1"; rc=1; }
   n=$(command grep -c '<html lang="en">' index.html || true)
   test "$n" -eq 1 || { red "html lang=en = $n"; rc=1; }
   test "$rc" -eq 0 || return 1
-  echo "S-6 GREEN (the five strings present, the one sentence ×3, never list 0, voice list 0, lang=en)"
+  echo "S-6 GREEN (the four strings present, the one sentence ×3, never list 0, voice list 0 including testflight and private testing, lang=en)"
 }
 
 # ---------------------------------------------------------------------------
@@ -633,7 +708,7 @@ s10() {
   n=$(privacy_never_count "$t")
   test "$n" -eq 0 || { red "$n never-list hit(s) in the privacy page's visible text outside the approved sentences"; rc=1; }
   n=$(printf '%s\n' "$t" | command grep -cEi "$VOICE_REGEX" || true)
-  test "$n" -eq 0 || { red "$n word(s) outside Ferry's voice on the privacy page (beta/build/version/install/download/app store/expire)"; rc=1; }
+  test "$n" -eq 0 || { red "$n word(s) outside Ferry's voice on the privacy page (beta/build/version/install/download/app store/expire/testflight/private testing)"; rc=1; }
   n=$(printf '%s\n' "$s" | command grep -c '<script' || true)
   test "$n" -eq 0 || { red "script blocks on the privacy page = $n (expected 0 — it loads and runs nothing)"; rc=1; }
   for pat in "${REQUEST_PATTERNS[@]}"; do
@@ -685,10 +760,12 @@ s10() {
 #       an id other than the old one, and Apple's other public-invite URL form,
 #       each served a working public link past every clause. D-17 means "no join
 #       link is served", not "these byte-strings are absent".
-#   (c) WHETHER THE PAGE STILL HAS ITS BUTTON. An absence clause that can be
-#       satisfied by deleting the page is not a gate. The Get TestFlight button
-#       points at the App Store, a different host from the forbidden one and no
-#       substring of it, so every served copy must still carry it exactly once.
+#   (c) WHETHER THE PAGE STILL HAS ITS STORE BUTTONS. An absence clause that can
+#       be satisfied by deleting the page is not a gate. The three store links
+#       (App Store, Google Play, Microsoft Store) point at hosts different from
+#       the forbidden one and no substring of it, so every served copy must still
+#       carry each host exactly once. (Until the stores' own links replaced it,
+#       this clause held the one TestFlight button's host, apps.apple.com.)
 #
 # ⚠ SELF-MATCH HAZARD (D-17). This script carries every forbidden string itself.
 # S-14 reads HTML only — the discovery pattern is '*.html' and this file is .sh —
@@ -698,7 +775,8 @@ S14_FILES=(404.html i/index.html index.html o/index.html privacy/index.html supp
 S14_SERVED=(index.html 404.html i/index.html o/index.html)                     # the four copies
 S14_STRINGS=('location.hash' 'ferry://' 'testflight.apple.com/join' 'id="get-ferry"' 'id="open-ferry"')
 S14_HOST='testflight.apple.com'          # matched -iF: the host, whatever the path or the case
-S14_BUTTON_HOST='apps.apple.com'         # the Get TestFlight button's host, which must STAY
+S14_STORE_HOSTS=(apps.apple.com play.google.com apps.microsoft.com)   # the three store buttons' hosts, which must STAY
+S14_STORE_IDS=(store-apple store-google store-microsoft)             # their anchors, in the same order
 # s14_discover — the HTML files that will be served, sorted. Tracked, because
 # what is pushed is what Pages serves.
 s14_discover() { git ls-files '*.html' | sort; }
@@ -712,11 +790,11 @@ s14_check() {
     test "$n" -eq 0 || echo "$f: $n line(s) carrying '$str' (expected 0 — D-14/D-15: the fragment fallback and the public join link are off the served bytes until WIRE ships)"
   done
   n=$(command grep -icF "$S14_HOST" "$f" || true)
-  test "$n" -eq 0 || echo "$f: $n line(s) carrying the host '$S14_HOST' case-insensitively (expected 0 — D-17 as widened by ruling 38: no join link is served, in any spelling, on any path, under any id; the Get TestFlight button's host is a different one and does not match this)"
+  test "$n" -eq 0 || echo "$f: $n line(s) carrying the host '$S14_HOST' case-insensitively (expected 0 — D-17 as widened by ruling 38: no join link is served, in any spelling, on any path, under any id; the store buttons' hosts are different ones and do not match this)"
   return 0
 }
 s14() {
-  local rc=0 f str out line n want got extra missing a b
+  local rc=0 f str out line n want got extra missing a b host
   # Control 1: each forbidden string, planted ALONE into a $TMP copy and inside
   # an HTML comment, must print its own problem line — five plants, five reds.
   for str in "${S14_STRINGS[@]}"; do
@@ -764,11 +842,26 @@ s14() {
   test "$out" = "join/index.html" || { red "control: the set comparison did not name an extra page (got: '$(echo $out)')"; return 1; }
   out=$(comm -23 <(printf '%s\n' "$b") <(printf '%s\n' "$a"))
   test "$out" = "join/index.html" || { red "control: the set comparison did not name a missing page (got: '$(echo $out)')"; return 1; }
-  # Control 6: the button clause can red — a copy with the anchor deleted counts 0.
-  command grep -v 'id="get-testflight"' index.html > "$TMP/s14-nobutton.html"
-  n=$(command grep -cF "$S14_BUTTON_HOST" "$TMP/s14-nobutton.html" || true)
-  test "$n" -eq 0 || { red "control: deleting the Get TestFlight anchor left its host findable ($n) — the button clause could not red"; return 1; }
-  echo "    control ok (each of the five strings planted alone reds; a mixed-case host and the other invite form both red; a privacy-shaped page is silent and a plant into it reds; the set comparison names an extra and a missing page; deleting the button leaves its host at 0)"
+  # Control 6: each store clause can red — a synthetic page with the three anchors counts 1 for
+  # each host, and deleting an anchor by its own id takes that host (and only that host) to 0.
+  printf '%s\n' '<main>' \
+    '  <a id="store-apple" class="button prominent" href="https://apps.apple.com/app/id1234567890">Ferry for iPhone, iPad and Mac</a>' \
+    '  <a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>' \
+    '  <a id="store-microsoft" class="button prominent" href="https://apps.microsoft.com/detail/ABCDEFGHIJKL">Ferry for Windows on Microsoft Store</a>' \
+    '</main>' > "$TMP/s14-stores.html"
+  for a in 0 1 2; do
+    n=$(command grep -cF "${S14_STORE_HOSTS[$a]}" "$TMP/s14-stores.html" || true)
+    test "$n" -eq 1 || { red "control: the synthetic page counts $n of '${S14_STORE_HOSTS[$a]}' (expected 1)"; return 1; }
+    command grep -vF "id=\"${S14_STORE_IDS[$a]}\"" "$TMP/s14-stores.html" > "$TMP/s14-nostore.html"
+    n=$(command grep -cF "${S14_STORE_HOSTS[$a]}" "$TMP/s14-nostore.html" || true)
+    test "$n" -eq 0 || { red "control: deleting ${S14_STORE_IDS[$a]} left its host '${S14_STORE_HOSTS[$a]}' findable ($n) — that store clause could not red"; return 1; }
+    for b in 0 1 2; do
+      test "$a" -ne "$b" || continue
+      n=$(command grep -cF "${S14_STORE_HOSTS[$b]}" "$TMP/s14-nostore.html" || true)
+      test "$n" -eq 1 || { red "control: deleting ${S14_STORE_IDS[$a]} changed the count of '${S14_STORE_HOSTS[$b]}' to $n (expected 1 — each clause stands alone)"; return 1; }
+    done
+  done
+  echo "    control ok (each of the five strings planted alone reds; a mixed-case host and the other invite form both red; a privacy-shaped page is silent and a plant into it reds; the set comparison names an extra and a missing page; deleting any one store anchor takes its own host to 0 and leaves the other two at 1)"
   # (a) the served set is DISCOVERED and must equal the list.
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
     || { red "the served set cannot be discovered here: $(pwd) is not a git checkout, and GitHub Pages serves the pushed tree — a gate that cannot discover its subject has measured nothing and must never read as a pass"; return 1; }
@@ -791,14 +884,16 @@ s14() {
     out=$(s14_check "$f")
     if [ -n "$out" ]; then while IFS= read -r line; do red "$line"; done <<< "$out"; rc=1; fi
   done
-  # (c) the button is still there, so (b) cannot be satisfied by deleting it.
+  # (c) the three store buttons are still there, so (b) cannot be satisfied by deleting them.
   for f in "${S14_SERVED[@]}"; do
     test -f "$f" || continue
-    n=$(command grep -cF "$S14_BUTTON_HOST" "$f" || true)
-    test "$n" -eq 1 || { red "$f: the Get TestFlight button's host '$S14_BUTTON_HOST' = $n (expected exactly 1) — the absence clauses above must not be satisfiable by deleting the button as well as the link"; rc=1; }
+    for host in "${S14_STORE_HOSTS[@]}"; do
+      n=$(command grep -cF "$host" "$f" || true)
+      test "$n" -eq 1 || { red "$f: the store button's host '$host' = $n (expected exactly 1) — the absence clauses above must not be satisfiable by deleting a store button as well as the link"; rc=1; }
+    done
   done
   test "$rc" -eq 0 || return 1
-  echo "S-14 GREEN (${#S14_FILES[@]} HTML files discovered by git ls-files and equal to the list: $(printf '%s ' "${S14_FILES[@]}")| ${#S14_STRINGS[@]} strings and the host case-insensitively = 0 in each; the Get TestFlight host once in each of the ${#S14_SERVED[@]} served copies)"
+  echo "S-14 GREEN (${#S14_FILES[@]} HTML files discovered by git ls-files and equal to the list: $(printf '%s ' "${S14_FILES[@]}")| ${#S14_STRINGS[@]} strings and the host case-insensitively = 0 in each; each of the ${#S14_STORE_HOSTS[@]} store hosts once in each of the ${#S14_SERVED[@]} served copies)"
 }
 
 # ---------------------------------------------------------------------------
@@ -877,24 +972,45 @@ s15() {
 
 # ---------------------------------------------------------------------------
 # S-16 — the invite page serves Android (ferry-android A5.7.3, 2026-10-06; the
-# copy approved by the developer). Under /i/ on Android the page shows the two
-# Android paragraphs, verbatim, in place of the TestFlight paragraph, its button
-# and the re-tap line; everywhere else they stay out of the accessibility tree.
-# The switch is the user agent, written exactly so, in the one inline script
-# (S-5); the rules are written exactly so. The iPhone copy is unchanged: S-6
-# holds its sentences, and S-2 and S-14 its button, which stays in the bytes
-# and is only hidden. No Play link: the person who sent the invite adds the
-# tester, so there is nothing to download from here — zero play.google.com and
-# zero market:// in the RAW bytes, case-insensitively.
-S16_TESTING='<p id="android-testing" class="android">Ferry for Android is in private testing on Google Play, and the person who sent you this link can ask for you to be added.</p>'
-S16_LINKS='<p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other person'"'"'s phone. Or turn on Ferry'"'"'s links: in Android'"'"'s Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site'"'"'s links. Then go back to the message and tap the invite link again.</p>'
+# copy approved by the developer). Under /i/ on Android the page shows the Android
+# links paragraph, verbatim, with the Google Play button, and hides the other two
+# stores' buttons and the re-tap line; everywhere else the paragraph stays out of
+# the accessibility tree. The switch is the user agent, written exactly so, in the
+# one inline script (S-5); the rules are written exactly so. The iPhone copy is
+# held by S-6 (its sentences) and S-2 and S-14 (its button), which stays in the
+# bytes and is only hidden on Android. Google Play is public (since 2026-11-16),
+# so the page carries ONE Play link, the id=store-google anchor with the app's
+# package in its href, and no other: play.google.com on exactly one RAW line,
+# case-insensitively, and that line is the anchor; zero market:// in the raw bytes.
+# (Until Android went public this gate held zero Play links: the sender added
+# the tester, and there was nothing to download from here.)
+S16_LINKS='<p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other device. Or turn on Ferry'"'"'s links: in Android'"'"'s Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site'"'"'s links. Then go back to the message and tap the invite link again.</p>'
 S16_NONE='^    \.android \{ display: none; \}$'
 S16_SHOW='^    body\.is-invite\.is-android \.android \{ display: block; \}$'
-S16_HIDE='^    body\.is-invite\.is-android #testing, body\.is-invite\.is-android #get-testflight, body\.is-invite\.is-android #again \{ display: none; \}$'
+S16_HIDE='^    body\.is-invite\.is-android #store-apple, body\.is-invite\.is-android #store-microsoft, body\.is-invite\.is-android #again \{ display: none; \}$'
 S16_SWITCH="if (navigator.userAgent.indexOf('Android') !== -1) { document.body.classList.add('is-android'); }"
-S16_STORE='play\.google\.com|market://'
+S16_PLAY='play\.google\.com'
+S16_MARKET='market://'
+S16_PLAY_ID='id="store-google"'
+S16_PLAY_HREF='href="https://play.google.com/store/apps/details?id=com.indiagram.ferry"'   # the package S-15 pins
+# s16_play_check FILE — problem lines (no RED prefix) for the Play link in FILE's raw bytes, so the
+# controls run the very code the verdict runs: play.google.com on exactly one line, that line the
+# id=store-google anchor with the package's href; market:// on none.
+s16_play_check() {
+  local f=$1 n line
+  n=$(command grep -ciE "$S16_PLAY" "$f" || true)
+  test "$n" -eq 1 || echo "$f: $n line(s) carrying play.google.com in the raw bytes (expected exactly 1 — the one Google Play anchor, and no other, commented or not)"
+  if [ "$n" -ge 1 ]; then
+    line=$(command grep -iE "$S16_PLAY" "$f" | head -n 1 || true)
+    printf '%s\n' "$line" | command grep -qF "$S16_PLAY_ID" || echo "$f: the play.google.com line is not the $S16_PLAY_ID anchor"
+    printf '%s\n' "$line" | command grep -qF "$S16_PLAY_HREF" || echo "$f: the play.google.com line does not carry $S16_PLAY_HREF (the package S-15 pins)"
+  fi
+  n=$(command grep -ciF "$S16_MARKET" "$f" || true)
+  test "$n" -eq 0 || echo "$f: $n line(s) carrying market:// in the raw bytes (expected 0 — the one Play link is the https URL)"
+  return 0
+}
 s16() {
-  local rc=0 s r n str pat
+  local rc=0 s r n str pat out line
   # Controls on synthetic lines: each rule pattern matches its own line; a show
   # rule without body.is-invite counts 0 (the Android copy would leak off /i/);
   # a paragraph deleted counts 0; a Play link planted in a comment is seen.
@@ -902,23 +1018,51 @@ s16() {
   test "$n" -eq 1 || { red "control: the hide-by-default pattern did not match its own line ($n)"; return 1; }
   n=$(printf '%s\n' '    body.is-invite.is-android .android { display: block; }' | command grep -cE "$S16_SHOW" || true)
   test "$n" -eq 1 || { red "control: the show pattern did not match its own line ($n)"; return 1; }
+  n=$(printf '%s\n' '    body.is-invite.is-android #store-apple, body.is-invite.is-android #store-microsoft, body.is-invite.is-android #again { display: none; }' | command grep -cE "$S16_HIDE" || true)
+  test "$n" -eq 1 || { red "control: the other-stores-hiding pattern did not match its own line ($n)"; return 1; }
   n=$(printf '%s\n' '    body.is-invite.is-android #testing, body.is-invite.is-android #get-testflight, body.is-invite.is-android #again { display: none; }' | command grep -cE "$S16_HIDE" || true)
-  test "$n" -eq 1 || { red "control: the TestFlight-hiding pattern did not match its own line ($n)"; return 1; }
+  test "$n" -eq 0 || { red "control: the old TestFlight-hiding rule was counted ($n)"; return 1; }
+  n=$(printf '%s\n' '    body.is-invite.is-android #store-apple, body.is-invite.is-android #again { display: none; }' | command grep -cE "$S16_HIDE" || true)
+  test "$n" -eq 0 || { red "control: a hide rule that leaves the Microsoft button showing on Android was counted ($n)"; return 1; }
   n=$(printf '%s\n' '    body.is-android .android { display: block; }' | command grep -cE "$S16_SHOW" || true)
   test "$n" -eq 0 || { red "control: a show rule without body.is-invite was counted ($n)"; return 1; }
-  printf '%s\n' '<main>' "    $S16_TESTING" "    $S16_LINKS" '</main>' > "$TMP/s16-both.html"
+  printf '%s\n' '<main>' "    $S16_LINKS" '</main>' > "$TMP/s16-both.html"
   command grep -vF 'id="android-links"' "$TMP/s16-both.html" > "$TMP/s16-one.html"
   n=$(command grep -cF "$S16_LINKS" "$TMP/s16-both.html" || true)
   test "$n" -eq 1 || { red "control: the links paragraph was not counted on a \$TMP copy ($n)"; return 1; }
   n=$(command grep -cF "$S16_LINKS" "$TMP/s16-one.html" || true)
   test "$n" -eq 0 || { red "control: deleting the links paragraph left it findable ($n)"; return 1; }
-  printf '%s\n' '<main>ok</main>' '  <!-- <a href="https://Play.Google.com/store/apps/details?id=com.indiagram.ferry">Get Ferry</a> -->' > "$TMP/s16-store.html"
-  n=$(command grep -ciE "$S16_STORE" "$TMP/s16-store.html" || true)
-  test "$n" -eq 1 || { red "control: a commented, mixed-case Play link was not seen on a \$TMP copy ($n)"; return 1; }
-  echo "    control ok (the three rule patterns match their lines; a show rule without body.is-invite counts 0; a deleted paragraph counts 0; a commented, mixed-case Play link is seen)"
+  # The Play link: the one anchor is silent; a second, commented, mixed-case Play link reds (2);
+  # no Play link reds (0); a Play link under another id or to another package reds; market:// reds.
+  printf '%s\n' '<main>' '  <a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>' '</main>' > "$TMP/s16-store.html"
+  out=$(s16_play_check "$TMP/s16-store.html")
+  [ -z "$out" ] || { red "control: the one Play anchor printed a problem: $(echo $out)"; return 1; }
+  cp "$TMP/s16-store.html" "$TMP/s16-store-twice.html"
+  printf '%s\n' '  <!-- <a href="https://Play.Google.com/store/apps/details?id=com.indiagram.ferry">Get Ferry</a> -->' >> "$TMP/s16-store-twice.html"
+  out=$(s16_play_check "$TMP/s16-store-twice.html")
+  printf '%s\n' "$out" | command grep -qF '2 line(s) carrying play.google.com' \
+    || { red "control: a commented, mixed-case second Play link was not seen on a \$TMP copy (got: '$(echo $out)')"; return 1; }
+  command grep -vF 'id="store-google"' "$TMP/s16-store.html" > "$TMP/s16-store-none.html"
+  out=$(s16_play_check "$TMP/s16-store-none.html")
+  printf '%s\n' "$out" | command grep -qF '0 line(s) carrying play.google.com' \
+    || { red "control: a page with no Play link was not seen (got: '$(echo $out)')"; return 1; }
+  sed 's/id="store-google"/id="get-ferry-android"/' "$TMP/s16-store.html" > "$TMP/s16-store-id.html"
+  out=$(s16_play_check "$TMP/s16-store-id.html")
+  printf '%s\n' "$out" | command grep -qF 'is not the id="store-google" anchor' \
+    || { red "control: a Play link under another id was not seen (got: '$(echo $out)')"; return 1; }
+  sed 's/id=com.indiagram.ferry/id=com.indiagram.other/' "$TMP/s16-store.html" > "$TMP/s16-store-pkg.html"
+  out=$(s16_play_check "$TMP/s16-store-pkg.html")
+  printf '%s\n' "$out" | command grep -qF 'the package S-15 pins' \
+    || { red "control: a Play link to another package was not seen (got: '$(echo $out)')"; return 1; }
+  cp "$TMP/s16-store.html" "$TMP/s16-market.html"
+  printf '%s\n' '  <a href="market://details?id=com.indiagram.ferry">Open Play</a>' >> "$TMP/s16-market.html"
+  out=$(s16_play_check "$TMP/s16-market.html")
+  printf '%s\n' "$out" | command grep -qF 'market://' \
+    || { red "control: a market:// link was not seen (got: '$(echo $out)')"; return 1; }
+  echo "    control ok (the three rule patterns match their lines, and the old TestFlight-hiding rule and a rule that leaves Microsoft showing count 0; a show rule without body.is-invite counts 0; a deleted paragraph counts 0; the one Play anchor is silent; a second commented mixed-case Play link, no Play link, a Play link under another id or package, and a market:// link each print)"
   s=$(strip_html index.html)
   r=$(raw index.html)
-  for str in "$S16_TESTING" "$S16_LINKS" "$S16_SWITCH"; do
+  for str in "$S16_LINKS" "$S16_SWITCH"; do
     n=$(printf '%s\n' "$s" | command grep -cF "$str" || true)
     test "$n" -eq 1 || { red "not exactly once ($n): $str"; rc=1; }
   done
@@ -927,11 +1071,11 @@ s16() {
     test "$n" -eq 1 || { red "rule not exactly once ($n): $pat"; rc=1; }
   done
   n=$(printf '%s\n' "$s" | command grep -cF 'class="android"' || true)
-  test "$n" -eq 2 || { red "class=\"android\" = $n (expected exactly 2, the two Android paragraphs)"; rc=1; }
-  n=$(printf '%s\n' "$r" | command grep -ciE "$S16_STORE" || true)
-  test "$n" -eq 0 || { red "$n line(s) carrying play.google.com or market:// in the raw bytes (expected 0 — no Play link: the sender adds the tester)"; rc=1; }
+  test "$n" -eq 1 || { red "class=\"android\" = $n (expected exactly 1, the Android links paragraph)"; rc=1; }
+  out=$(s16_play_check index.html)
+  if [ -n "$out" ]; then while IFS= read -r line; do red "$line"; done <<< "$out"; rc=1; fi
   test "$rc" -eq 0 || return 1
-  echo "S-16 GREEN (the two Android paragraphs verbatim, once; shown only under /i/ on Android, in place of the TestFlight paragraph, button and re-tap line; the user-agent switch once; no Play link in the raw bytes)"
+  echo "S-16 GREEN (the Android links paragraph verbatim, once; shown only under /i/ on Android, with the Google Play button shown and the other two stores' buttons and the re-tap line hidden; the user-agent switch once; one Play link in the raw bytes, the id=store-google anchor; no market://)"
 }
 
 # ---------------------------------------------------------------------------
@@ -970,7 +1114,7 @@ s17_check() {
   n=$(printf '%s\n' "$t" | command grep -cEi "$NEVER_REGEX" || true)
   test "$n" -eq 0 || echo "$f: $n never-list hit(s) in the visible text / content= values"
   n=$(printf '%s\n' "$t" | command grep -cEi "$VOICE_REGEX" || true)
-  test "$n" -eq 0 || echo "$f: $n word(s) outside Ferry's voice (beta/build/version/install/download/app store/expire)"
+  test "$n" -eq 0 || echo "$f: $n word(s) outside Ferry's voice (beta/build/version/install/download/app store/expire/testflight/private testing)"
   return 0
 }
 s17() {
@@ -1060,7 +1204,7 @@ s18_check() {
   n=$(printf '%s\n' "$t" | command grep -cEi "$NEVER_REGEX" || true)
   test "$n" -eq 0 || echo "$f: $n never-list hit(s) in the visible text / content= values"
   n=$(printf '%s\n' "$t" | command grep -cEi "$VOICE_REGEX" || true)
-  test "$n" -eq 0 || echo "$f: $n word(s) outside Ferry's voice (beta/build/version/install/download/app store/expire)"
+  test "$n" -eq 0 || echo "$f: $n word(s) outside Ferry's voice (beta/build/version/install/download/app store/expire/testflight/private testing)"
   return 0
 }
 s18() {

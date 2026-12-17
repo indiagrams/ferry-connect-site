@@ -6,10 +6,10 @@
   <title>Ferry</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="description" content="Send photos and files straight to people you know.">
+  <meta name="description" content="Connect two devices, yours or a friend's, and send messages, photos and files straight between them.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ferry">
-  <meta property="og:description" content="Send photos and files straight to people you know.">
+  <meta property="og:description" content="Connect two devices, yours or a friend's, and send messages, photos and files straight between them.">
   <meta property="og:image" content="https://ferry.indiagram.com/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
     #tile svg { display: block; width: 100%; height: 100%; }
     h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
     p { font-size: 1rem; font-weight: 400; line-height: 1.5; margin: 0; max-width: 34ch; color: var(--ink); }
-    #testing { margin-bottom: 8px; }
+    #stores { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
     #invite { background: var(--surface); border-radius: 12px; padding: 16px; max-width: 360px; }
     .button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; min-height: 48px; padding: 0 24px; border-radius: 12px; font-size: 1rem; font-weight: 600; line-height: 1.5; text-decoration: none; }
     .button.prominent { background: var(--accent); color: var(--on-accent); }
@@ -41,7 +41,7 @@
     body.is-invite #invite, body.is-invite #again { display: block; }
     .android { display: none; }
     body.is-invite.is-android .android { display: block; }
-    body.is-invite.is-android #testing, body.is-invite.is-android #get-testflight, body.is-invite.is-android #again { display: none; }
+    body.is-invite.is-android #store-apple, body.is-invite.is-android #store-microsoft, body.is-invite.is-android #again { display: none; }
   </style>
 </head>
 <body>
@@ -55,13 +55,15 @@
       </svg>
     </div>
     <h1>Ferry</h1>
-    <p id="what">Send photos and files straight to people you know.</p>
-    <section id="invite"><p>Someone invited you to share with them on Ferry.</p></section>
-    <p id="testing">Ferry is in private testing through Apple's TestFlight app, and the person who sent you this link can ask for you to be added.</p>
-    <a id="get-testflight" class="button prominent" href="https://apps.apple.com/app/testflight/id899247664">Get TestFlight</a>
+    <p id="what">Connect two devices, yours or a friend's, and send messages, photos and files straight between them.</p>
+    <section id="invite"><p>Someone invited you to connect your device to theirs on Ferry.</p></section>
+    <div id="stores">
+      <a id="store-apple" class="button prominent" href="https://apps.apple.com/app/id6809929965" aria-label="Ferry for iPhone, iPad and Mac on the App Store">Ferry for iPhone, iPad and Mac</a>
+      <a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>
+      <a id="store-microsoft" class="button prominent" href="https://apps.microsoft.com/detail/9P3L0XZP1XHX">Ferry for Windows on Microsoft Store</a>
+    </div>
     <p id="again">Then go back to the message and tap the invite link again. That's what pairs you.</p>
-    <p id="android-testing" class="android">Ferry for Android is in private testing on Google Play, and the person who sent you this link can ask for you to be added.</p>
-    <p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other person's phone. Or turn on Ferry's links: in Android's Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site's links. Then go back to the message and tap the invite link again.</p>
+    <p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other device. Or turn on Ferry's links: in Android's Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site's links. Then go back to the message and tap the invite link again.</p>
     <footer class="label">Made by <a href="https://indiagram.com">indiagram</a> · <a href="/privacy">Privacy</a> · <a href="/support/">Support</a> · <a href="/terms/">Terms</a></footer>
   </main>
   <script>

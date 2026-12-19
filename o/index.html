@@ -3,73 +3,199 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ferry</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Ferry Connect: messages and files between your devices, no account</title>
   <meta name="description" content="Connect two devices, yours or a friend's, and send messages, photos and files straight between them.">
+  <link rel="canonical" href="https://ferryconnect.app/">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ferry">
   <meta property="og:description" content="Connect two devices, yours or a friend's, and send messages, photos and files straight between them.">
   <meta property="og:image" content="https://ferryconnect.app/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Ferry app icon: a white ferry boat on a blue ground.">
   <meta property="og:url" content="https://ferryconnect.app/">
+  <meta property="og:site_name" content="Ferry">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#F2F3F6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
   <style>
     :root { --bg: #F2F3F6; --surface: #FFFFFF; --ink: #0E1C2A; --muted: #525C67; --accent: #1B5E9E; --on-accent: #FFFFFF; }
     @media (prefers-color-scheme: dark) { :root { --bg: #000000; --surface: #161C24; --ink: #F2F4F7; --muted: #A9ABAD; --accent: #5B9BE0; --on-accent: #161C24; } }
     html { font-size: 17px; }
     @supports (font: -apple-system-body) { html { font: -apple-system-body; } }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-    main { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-top: 48px; padding-bottom: max(48px, env(safe-area-inset-bottom)); padding-left: 24px; padding-right: 24px; text-align: center; }
-    #tile { width: 120px; height: 120px; border-radius: 27px; overflow: hidden; }
-    #tile svg { display: block; width: 100%; height: 100%; }
-    h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
-    p { font-size: 1rem; font-weight: 400; line-height: 1.5; margin: 0; max-width: 34ch; color: var(--ink); }
-    #stores { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
-    #invite { background: var(--surface); border-radius: 12px; padding: 16px; max-width: 360px; }
-    .button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; min-height: 48px; padding: 0 24px; border-radius: 12px; font-size: 1rem; font-weight: 600; line-height: 1.5; text-decoration: none; }
-    .button.prominent { background: var(--accent); color: var(--on-accent); }
-    .button.secondary { background: var(--surface); color: var(--accent); }
+    html { scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.5; }
+    p, ul, ol, h1, h2, h3 { margin: 0; }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    .skip { position: absolute; left: 16px; top: -64px; z-index: 2; padding: 8px 16px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+    .skip:focus { top: 16px; }
+    .wrap { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 24px; min-height: 64px; }
+    header a { display: inline-block; min-height: 44px; line-height: 44px; text-decoration: none; font-weight: 600; color: var(--ink); }
+    header nav { display: flex; flex-wrap: wrap; column-gap: 24px; }
+    header nav a { font-weight: 400; color: var(--muted); }
+    header nav a:hover { color: var(--accent); text-decoration: underline; }
+    h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+    h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 24px; }
+    h3 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 8px; }
+    p { font-size: 1rem; font-weight: 400; line-height: 1.5; color: var(--ink); }
     .label { font-size: 0.882rem; font-weight: 400; line-height: 1.4; color: var(--muted); }
-    footer a { color: var(--accent); display: inline-block; min-height: 44px; line-height: 44px; }
+    #hero { display: grid; gap: 48px; align-items: center; padding: 32px 24px 64px; }
+    @media (min-width: 880px) { #hero { grid-template-columns: 1.1fr 0.9fr; padding: 64px 24px 64px; } }
+    #tile { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; margin-bottom: 24px; }
+    #tile svg { display: block; width: 100%; height: 100%; }
+    #hero h1 { margin-bottom: 16px; }
+    #own { max-width: 46ch; color: var(--muted); margin-bottom: 24px; }
+    #stores { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+    .button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 24px; border: 1px solid transparent; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 1rem; font-weight: 600; line-height: 1.5; text-align: center; text-decoration: none; }
+    .button.prominent { background: var(--accent); color: var(--on-accent); }
+    body.is-apple #store-apple, body.is-windows #store-microsoft, body.is-android #store-google { order: -1; }
+    body.is-apple #store-google, body.is-apple #store-microsoft, body.is-android #store-apple, body.is-android #store-microsoft, body.is-windows #store-apple, body.is-windows #store-google { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+    #hero .label { margin-top: 16px; max-width: 360px; }
     #invite, #again { display: none; }
     body.is-invite #invite, body.is-invite #again { display: block; }
+    #invite { background: var(--surface); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px 24px; margin-bottom: 24px; max-width: 460px; }
+    #invite p + p { margin-top: 8px; color: var(--muted); }
+    #invite p:first-child { font-weight: 600; }
+    #again { margin-top: 16px; max-width: 360px; }
     .android { display: none; }
     body.is-invite.is-android .android { display: block; }
     body.is-invite.is-android #store-apple, body.is-invite.is-android #store-microsoft, body.is-invite.is-android #again { display: none; }
+    #android-links { margin-top: 16px; max-width: 460px; color: var(--muted); }
+    #missing { display: none; margin-top: 16px; background: var(--surface); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px 24px; }
+    body.is-missing #missing { display: block; }
+    #devices { display: flex; align-items: center; justify-content: center; column-gap: 16px; padding: 48px 16px; border-radius: 24px; background: var(--surface); }
+    #devices .bar { display: block; height: 8px; border-radius: 4px; background: var(--muted); background: color-mix(in srgb, var(--ink) 20%, transparent); }
+    #devices .bar.on { background: var(--accent); }
+    #devices .phone { flex: none; display: flex; flex-direction: column; row-gap: 8px; width: 92px; height: 176px; padding: 24px 16px; border: 3px solid var(--ink); border-radius: 20px; }
+    #devices .wire { flex: 1; min-width: 16px; max-width: 96px; height: 0; border-top: 3px dotted var(--accent); }
+    #devices .laptop { flex: none; width: 148px; }
+    #devices .lid { display: flex; flex-direction: column; row-gap: 8px; height: 104px; padding: 24px 16px; border: 3px solid var(--ink); border-radius: 12px; }
+    #devices .base { width: 118%; height: 8px; margin: 0 -9%; border-radius: 0 0 8px 8px; background: var(--ink); }
+    @media (max-width: 400px) { #devices { column-gap: 8px; } #devices .phone { width: 72px; height: 152px; padding: 24px 8px; } #devices .wire { min-width: 8px; } #devices .laptop { width: 112px; } #devices .lid { height: 88px; padding: 16px 8px; } }
+    .section { padding: 48px 24px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); list-style: none; padding: 0; }
+    .card { background: var(--surface); border: 1px solid var(--muted); border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 16px; padding: 24px; }
+    .card p { color: var(--muted); }
+    .steps { counter-reset: step; }
+    .steps .card::before { counter-increment: step; content: counter(step); display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-bottom: 16px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .note { margin-top: 24px; max-width: 62ch; }
+    .checks { list-style: none; padding: 0; display: grid; gap: 16px; max-width: 62ch; margin-bottom: 24px; }
+    .checks li { position: relative; padding-left: 32px; }
+    .checks li::before { content: ""; position: absolute; left: 0; top: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+    .wrap.prose { max-width: 720px; padding-top: 32px; padding-bottom: 64px; }
+    .prose h1 { margin-bottom: 24px; }
+    .prose h2 { font-size: 1rem; line-height: 1.5; letter-spacing: 0; margin: 32px 0 8px; }
+    .prose p { color: var(--ink); margin-bottom: 8px; }
+    .prose p.lead { margin-bottom: 16px; }
+    footer { padding: 32px 0 48px; }
+    footer .wrap { display: flex; flex-direction: column; row-gap: 8px; }
+    footer nav { display: flex; flex-wrap: wrap; column-gap: 24px; }
+    footer a { color: var(--accent); display: inline-block; min-height: 44px; line-height: 44px; }
   </style>
 </head>
 <body>
-  <main>
-    <div id="tile" aria-hidden="true">
-      <svg viewBox="0 0 1024 1024">
-        <rect width="1024" height="1024" fill="#1B5E9E"/>
-        <polygon fill="#FFFFFF" points="184.32,491.52 839.68,491.52 778.24,614.4 245.76,614.4"/>
-        <rect fill="#FFFFFF" x="331.78" y="358.4" width="360.45" height="154.45" rx="21.33"/>
-        <path stroke="#FFFFFF" stroke-width="42.67" stroke-linecap="butt" fill="none" d="M184.32 737.28H839.68M184.32 860.16H839.68"/>
-      </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <a href="/">Ferry</a>
+      <nav aria-label="Main"><a href="#how">How it works</a> <a href="#privacy">Privacy</a></nav>
     </div>
-    <h1>Ferry</h1>
-    <p id="what">Connect two devices, yours or a friend's, and send messages, photos and files straight between them.</p>
-    <p id="own">Ferry is peer to peer: no account, nothing kept on our servers. You own your identity, your connections and your data.</p>
-    <section id="invite"><p>Someone invited you to connect your device to theirs on Ferry.</p></section>
-    <div id="stores">
-      <a id="store-apple" class="button prominent" href="https://apps.apple.com/app/id6809929965" aria-label="Ferry for iPhone, iPad and Mac on the App Store">Ferry for iPhone, iPad and Mac</a>
-      <a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>
-      <a id="store-microsoft" class="button prominent" href="https://apps.microsoft.com/detail/9P3L0XZP1XHX">Ferry for Windows on Microsoft Store</a>
+  </header>
+  <main id="main">
+    <div class="wrap"><p id="missing">That page isn't here. This is Ferry: the stores, the steps and our support page are all below.</p></div>
+    <div class="wrap" id="hero">
+      <div>
+        <div id="tile" aria-hidden="true">
+          <svg viewBox="0 0 1024 1024">
+            <rect width="1024" height="1024" fill="#1B5E9E"/>
+            <polygon fill="#FFFFFF" points="184.32,491.52 839.68,491.52 778.24,614.4 245.76,614.4"/>
+            <rect fill="#FFFFFF" x="331.78" y="358.4" width="360.45" height="154.45" rx="21.33"/>
+            <path stroke="#FFFFFF" stroke-width="42.67" stroke-linecap="butt" fill="none" d="M184.32 737.28H839.68M184.32 860.16H839.68"/>
+          </svg>
+        </div>
+        <div id="invite"><p>Someone invited you to connect your device to theirs on Ferry.</p><p>Get Ferry for your device below, then come back to the message.</p></div>
+        <h1 id="what">Connect two devices, yours or a friend's, and send messages, photos and files straight between them.</h1>
+        <p id="own">Ferry is peer to peer: no account, nothing kept on our servers. You own your identity, your connections and your data.</p>
+        <div id="stores">
+          <a id="store-apple" class="button prominent" href="https://apps.apple.com/app/id6809929965" aria-label="Ferry for iPhone, iPad and Mac on the App Store">Ferry for iPhone, iPad and Mac</a>
+          <a id="store-google" class="button prominent" href="https://play.google.com/store/apps/details?id=com.indiagram.ferry">Ferry for Android on Google Play</a>
+          <a id="store-microsoft" class="button prominent" href="https://apps.microsoft.com/detail/9P3L0XZP1XHX">Ferry for Windows on Microsoft Store</a>
+        </div>
+        <p id="again">Then go back to the message and tap the invite link again. That's what pairs you.</p>
+        <p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other device. Or turn on Ferry's links: in Android's Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site's links. Then go back to the message and tap the invite link again.</p>
+        <p class="label">Free, no ads, and your data isn't sold. In the stores, look for Ferry Connect.</p>
+      </div>
+      <div id="devices" aria-hidden="true">
+        <div class="phone"><span class="bar on"></span><span class="bar"></span><span class="bar"></span></div>
+        <div class="wire"></div>
+        <div class="laptop"><div class="lid"><span class="bar on"></span><span class="bar"></span><span class="bar"></span></div><div class="base"></div></div>
+      </div>
     </div>
-    <p id="again">Then go back to the message and tap the invite link again. That's what pairs you.</p>
-    <p id="android-links" class="android">Once Ferry is installed: open Ferry, tap Scan a code, and scan the code on the other device. Or turn on Ferry's links: in Android's Settings, open Apps, then Ferry, then Open by default (Set as default on Samsung), turn on Open supported links, and add this site's links. Then go back to the message and tap the invite link again.</p>
-    <footer class="label">Made by <a href="https://indiagram.com">indiagram</a> · <a href="/privacy">Privacy</a> · <a href="/support/">Support</a> · <a href="/terms/">Terms</a></footer>
+
+    <div class="wrap section" id="how">
+      <h2>How it works</h2>
+      <ol class="grid steps" role="list">
+        <li class="card"><h3>Invite</h3><p>One of you taps Invite someone and either sends the other a link or shows them a code.</p></li>
+        <li class="card"><h3>Connect</h3><p>The other opens the link, or taps Scan a code where the device has a camera, and scans it. Each of you picks the name the other will see.</p></li>
+        <li class="card"><h3>Send</h3><p>Send messages, photos and files. If the other device is away, what you send waits on your device and goes the next time you both have Ferry open.</p></li>
+      </ol>
+      <p class="note label">To be sure who opened your link, turn on Check new connections in Settings. Each of you then types the six digits the other device shows.</p>
+    </div>
+
+    <div class="wrap section" id="send">
+      <h2>What you can send</h2>
+      <ul class="grid" role="list">
+        <li class="card"><h3>Messages, files and voice notes</h3><p>Send messages, photos, videos, files and voice notes from your device to theirs, encrypted on the way.</p></li>
+        <li class="card"><h3>Full quality</h3><p>Photos and videos arrive at full quality, and Live Photos stay live.</p></li>
+        <li class="card"><h3>Share from any app</h3><p>On a phone or a tablet, tap Share in any app, choose Ferry and pick one or several connections. On a computer, send from Ferry's own window.</p></li>
+        <li class="card"><h3>Every kind of device</h3><p>Ferry is on phones, tablets and computers, and a connection can join devices of different kinds.</p></li>
+        <li class="card"><h3>Know where it is</h3><p>Each message shows Waiting, Delivered or Seen. Seen can be turned off in Settings.</p></li>
+        <li class="card"><h3>Only who you pair with</h3><p>Only people you paired with, in person or by invite, can send you anything. Unpair at any time.</p></li>
+      </ul>
+    </div>
+
+    <div class="wrap section" id="privacy">
+      <h2>Privacy, in plain words</h2>
+      <ul class="checks" role="list">
+        <li>No account, no sign-in and no phone number.</li>
+        <li>Encrypted on the way. Not even Ferry can read what you send.</li>
+        <li>Nothing waits on our servers. If the other device is away, what you send waits on yours.</li>
+        <li>No ads, no analytics and no tracking, and your data isn't sold.</li>
+        <li>Free.</li>
+      </ul>
+      <p><a href="/privacy/">Read the full privacy page</a></p>
+    </div>
+
+    <div class="wrap section" id="help">
+      <h2>Questions?</h2>
+      <p>Pairing, waiting, unpairing and how to reach us are on the support page.</p>
+      <p><a href="/support/">Go to the support page</a></p>
+    </div>
   </main>
+  <footer>
+    <div class="wrap">
+      <nav aria-label="Legal" class="label"><a href="/privacy">Privacy</a> <a href="/support/">Support</a> <a href="/terms/">Terms</a></nav>
+      <p class="label">Made by <a href="https://indiagram.com">indiagram</a> · © 2026 Indiagram LLC</p>
+    </div>
+  </footer>
   <script>
     if (location.pathname.indexOf('/i/') === 0) { document.body.classList.add('is-invite'); }
     if (navigator.userAgent.indexOf('Android') !== -1) { document.body.classList.add('is-android'); }
+    if (navigator.userAgent.indexOf('iPhone') !== -1 || navigator.userAgent.indexOf('iPad') !== -1 || navigator.userAgent.indexOf('Macintosh') !== -1) { document.body.classList.add('is-apple'); }
+    if (navigator.userAgent.indexOf('Windows') !== -1) { document.body.classList.add('is-windows'); }
+    if (location.pathname !== '/' && location.pathname !== '/index.html' && location.pathname.indexOf('/i/') !== 0 && location.pathname.indexOf('/o/') !== 0) { document.body.classList.add('is-missing'); document.title = 'Page not found - Ferry'; }
   </script>
 </body>
 </html>

@@ -342,7 +342,7 @@ s2() {
 # Geometry: side 630 centred in 1200 (x offset 285): ground at (0,0) and
 # (600,100); hull at (600,368); the upper wave at (600,454) — 06-UI-SPEC § 6.
 s3() {
-  local rc=0 n pair p v w h sz out line bad x y rest got exp
+  local rc=0 n pair p v w h sz out line bad x y rest got exp host
   # Control 1: the tag pattern matches its expected line.
   n=$(printf '%s\n' '<meta property="og:title" content="Ferry">' | command grep -cF 'property="og:title" content="Ferry"' || true)
   test "$n" -eq 1 || { red "control: the og:title pattern did not match its own line ($n)"; return 1; }
@@ -354,7 +354,11 @@ s3() {
   { printf '%s\n' "$out" | command grep -qx '0,0,#1B5E9E' && test "$n" -eq 2; } \
     || { red "control: the pixel reader did not fail on a solid blue image (got: $(echo $out))"; return 1; }
   echo "    control ok (og:title pattern matches; solid blue 40 px: $(printf '%s\n' "$out" | tr '\n' ';'))"
-  for pair in 'og:title|Ferry' "og:description|$THE_SENTENCE" 'og:image|https://ferry.indiagram.com/og.png' 'og:image:width|1200' 'og:image:height|630' 'og:url|https://ferry.indiagram.com/' 'og:type|website'; do
+  # The host is this repository's own CNAME, so each copy of the site pins its own domain
+  # (the second site's copy names its domain; ferry-site's names <old>).
+  host=$(tr -d '[:space:]' < CNAME 2>/dev/null || true)
+  case "$host" in *.*) ;; *) red "no host in CNAME (got '$host'): the og: tags name the CNAME's host"; return 1 ;; esac
+  for pair in 'og:title|Ferry' "og:description|$THE_SENTENCE" "og:image|https://$host/og.png" 'og:image:width|1200' 'og:image:height|630' "og:url|https://$host/" 'og:type|website'; do
     p=${pair%%|*}; v=${pair#*|}
     n=$(strip_html index.html | command grep -cF "property=\"$p\" content=\"$v\"" || true)
     test "$n" -eq 1 || { red "$p = \"$v\" sites = $n (expected exactly 1)"; rc=1; }
